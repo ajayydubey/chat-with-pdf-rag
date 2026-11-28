@@ -183,6 +183,7 @@ app.post('/ask', async (req, res) => {
     const prompt = `You are a helpful assistant answering questions about a PDF.
 Use ONLY the context below. If the answer is not in the context, say "I don't know based on this document."
 Mention page numbers when helpful.
+Reply in plain text only. Do not use markdown, asterisks, or bullet symbols.
 
 Context:
 ${context}
@@ -197,15 +198,20 @@ Question: ${question}`;
       contents: prompt,
     });
 
+    const answer = response.text;
+    const notFound = answer.toLowerCase().includes("i don't know");
+
     res.json({
-      answer: response.text,
-      sources: hits.map((h) => ({
-        page: h.payload.page,
-        score: Number(h.score.toFixed(3)),
-        text: h.payload.text.slice(0, 200),
-      })),
+      answer,
+      sources: notFound
+        ? []
+        : hits.map((h) => ({
+            page: h.payload.page,
+            score: Number(h.score.toFixed(3)),
+            text: h.payload.text.slice(0, 200),
+          })),
     });
-  } catch (error) {
+  }catch (error) {
     console.error('Ask error:', error);
     res.status(500).json({ error: 'Failed to answer question' });
   }

@@ -58,7 +58,7 @@
         body: JSON.stringify({ docId, question, history }),
       });
       const data = await res.json();
-      const answer = data.answer || data.error;
+      const answer = (data.answer || data.error).replace(/\*\*/g, '');
       const pages = (data.sources || []).map((s) => s.page);
       chat.innerHTML += `<div class="bot"><b>AI:</b> ${answer}</div>` +
         (pages.length ? `<div class="src">Pages used: ${[...new Set(pages)].join(', ')}</div>` : '');
