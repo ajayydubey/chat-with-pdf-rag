@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <title>Chat with PDF</title>
+  <style>
+    body { font-family: sans-serif; max-width: 700px; margin: 40px auto; padding: 0 16px; }
+    #chat { border: 1px solid #ccc; min-height: 250px; padding: 12px; margin: 16px 0; border-radius: 8px; }
+    .user { color: #0b5; margin: 8px 0; }
+    .bot { margin: 8px 0; }
+    .src { font-size: 12px; color: #777; }
+    input[type=text] { width: 75%; padding: 8px; }
+  </style>
+</head>
+<body>
+  <h2>Chat with your PDF</h2>
+  <input type="file" id="pdf" accept="application/pdf" />
+  <button onclick="uploadPdf()">Upload</button>
+  <p id="status"></p>
+
+  <div id="chat"></div>
+  <input type="text" id="q" placeholder="Ask a question..." />
+  <button onclick="ask()">Ask</button>
+
+  <script>
+    let docId = null;
+    let history = [];
+
+    async function uploadPdf() {
+      const file = document.getElementById('pdf').files[0];
+      if (!file) return alert('Choose a PDF first');
+      const form = new FormData();
+      form.append('pdf', file);
+      document.getElementById('status').textContent = 'Uploading and indexing...';
+      const res = await fetch('/upload', { method: 'POST', body: form });
+      const data = await res.json();
+      if (data.docId) {
+        docId = data.docId;
+        history = [];
+        document.getElementById('status').textContent = `Ready: ${data.filename} (${data.chunks} chunks)`;
+      } else {
+        document.getElementById('status').textContent = 'Error: ' + data.error;
+      }
+    }
+
+    async function ask() {
+      const input = document.getElementById('q');
+      const question = input.value.trim();
+      if (!docId) return alert('Upload a PDF first');
+      if (!question) return;
+      const chat = document.getElementById('chat');
+      chat.innerHTML += `<div class="user"><b>You:</b> ${question}</div>`;
+      input.value = '';
+
+      const res = await fetch('/ask', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ docId, question, history }),
+      });
+      const data = await res.json();
+      const answer = data.answer || data.error;
+      const pages = (data.sources || []).map((s) => s.page);
+      chat.innerHTML += `<div class="bot"><b>AI:</b> ${answer}</div>` +
+        (pages.length ? `<div class="src">Pages used: ${[...new Set(pages)].join(', ')}</div>` : '');
+      history.push({ role: 'user', text: question }, { role: 'assistant', text: answer });
+    }
+  </script>
+</body>
+</html>
