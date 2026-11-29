@@ -37,8 +37,6 @@ Node.js, Express, Google Gemini API, Qdrant (vector database), pdf-parse, Multer
 
 ## Evaluation
 
-[Write your result here once you run eval.js, for example: "Correct page retrieved in the top 4 for 15/17 test questions."]
-
 ## Limitations
 
 - Scanned PDFs (images of text) are not supported, because there is no OCR
